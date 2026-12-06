@@ -7,6 +7,7 @@
 
 namespace xyz {
 inline constexpr UINT readingMessage=WM_APP+1;
+inline constexpr UINT gameFoundMessage=WM_APP+2;
 struct Reading {
     Status status=Status::Waiting;
     Position position{};
@@ -31,6 +32,11 @@ public:
         std::lock_guard lock(mutex);
         changed();
     }
+    void autoDetect(bool enabled) {
+        std::lock_guard lock(mutex);
+        watching=enabled;
+        changed();
+    }
     bool take(Reading& out) {
         std::lock_guard lock(mutex);
         posted=false;
@@ -51,7 +57,19 @@ private:
         while(!stopping) {
             if(!target) {
                 reader.close(); attached=0;
-                wake.wait(lock,[&]{return stopping || target;});
+                if(!watching) {
+                    wake.wait(lock,[&]{return stopping || target || watching;});
+                    continue;
+                }
+                lock.unlock();
+                HWND game=GetForegroundWindow();
+                DWORD candidate=0;
+                if(game) GetWindowThreadProcessId(game,&candidate);
+                bool found=candidate && candidate!=GetCurrentProcessId() && hasSupportedImage(candidate);
+                lock.lock();
+                if(found && !stopping && watching && !target)
+                    PostMessageW(window,gameFoundMessage,candidate,reinterpret_cast<LPARAM>(game));
+                wake.wait_for(lock,std::chrono::seconds(2),[&]{return stopping || target || !watching;});
                 continue;
             }
             const auto requested=revision;
@@ -73,7 +91,7 @@ private:
     std::condition_variable wake;
     DWORD target=0;
     uint64_t revision=0;
-    bool stopping=false,valid=false,posted=false;
+    bool stopping=false,valid=false,posted=false,watching=false;
     Reading latest;
     std::thread worker;
 };

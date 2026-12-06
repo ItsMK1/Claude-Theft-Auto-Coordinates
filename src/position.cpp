@@ -81,6 +81,34 @@ Match identify(HANDLE process,uintptr_t base,DWORD size) {
     }
     return Match::Other;
 }
+Status findImage(DWORD pid,HANDLE process,uintptr_t& image) {
+    HANDLE snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPMODULE,pid);
+    if(snapshot==INVALID_HANDLE_VALUE) return GetLastError()==ERROR_ACCESS_DENIED?Status::AccessDenied:Status::Waiting;
+    Status state=Status::Waiting;
+    HANDLE probe=nullptr;
+    MODULEENTRY32W m{sizeof(m)};
+    if(Module32FirstW(snapshot,&m)) do {
+        if(!process) {
+            // During auto-detection check module metadata first. Read headers
+            // only for candidates of the supported title's mapped size.
+            if(m.modBaseSize!=imageSize) continue;
+            if(!probe) probe=OpenProcess(PROCESS_VM_READ,FALSE,pid);
+            if(!probe) break;
+        }
+        auto address=reinterpret_cast<uintptr_t>(m.modBaseAddr);
+        auto match=identify(process?process:probe,address,m.modBaseSize);
+        if(match==Match::Title) state=Status::Unsupported;
+        if(match==Match::Supported) {image=address;break;}
+    } while(Module32NextW(snapshot,&m));
+    if(probe) CloseHandle(probe);
+    CloseHandle(snapshot);
+    return state;
+}
+}
+bool hasSupportedImage(DWORD pid) {
+    uintptr_t found=0;
+    if(pid) findImage(pid,nullptr,found);
+    return found!=0;
 }
 void Reader::close() {
     if(process) CloseHandle(process);
@@ -99,17 +127,7 @@ Status Reader::sample(Position& out) {
     if(!image) {
         if(GetTickCount64()<nextScan) return state;
         nextScan=GetTickCount64()+1500;
-        HANDLE snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPMODULE,pid);
-        if(snapshot==INVALID_HANDLE_VALUE) return state=GetLastError()==ERROR_ACCESS_DENIED?Status::AccessDenied:Status::Waiting;
-        MODULEENTRY32W m{sizeof(m)};
-        state=Status::Waiting;
-        if(Module32FirstW(snapshot,&m)) do {
-            auto address=reinterpret_cast<uintptr_t>(m.modBaseAddr);
-            auto match=identify(process,address,m.modBaseSize);
-            if(match==Match::Title) state=Status::Unsupported;
-            if(match==Match::Supported) {image=address;break;}
-        } while(Module32NextW(snapshot,&m));
-        CloseHandle(snapshot);
+        state=findImage(pid,process,image);
         if(!image) return state;
     }
     uintptr_t ped=0,after=0;

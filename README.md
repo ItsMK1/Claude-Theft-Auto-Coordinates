@@ -5,11 +5,15 @@ A portable Windows x64 companion for reading player coordinates and heading in G
 ## Quick start
 
 1. Download **Claude-Theft-Auto-Coordinates.zip** from [GitHub Releases](https://github.com/ItsMK1/Claude-Theft-Auto-Coordinates/releases/latest) and extract all three files into a folder of your choice.
-2. Launch the game normally and run **Claude Theft Auto Coordinates.exe**. The companion selects the game automatically when exactly one window title starts with **Americas**. For a different title or multiple sessions, click **Refresh** and select the game window.
+2. Open **Claude Theft Auto Coordinates.exe** once and check **Automatically show coordinates when the game starts**. Launch your game as usual. When its window has focus, the companion recognizes a supported game image and attaches. For manual use, leave the box unchecked and select the game window.
 3. Enter free roam. Choose **Show XYZ** or **Show XYZH**. Press **period (.)** while the game has focus to hide or restore the selected overlay. You can minimize the companion. For the overlay, use windowed or borderless mode.
 4. Click **Copy XYZ** for three comma-separated coordinates, or **Copy XYZH** to append heading. Either button takes a fresh reading regardless of the display mode. Clipboard coordinates have three decimal places and heading has six. If only the heading is unavailable, you can still copy XYZ.
 
-Close the companion to stop it. Delete its folder to uninstall. It reads the running process and keeps coordinates in memory. Your launcher, saves, caches and bindings stay in your game folder.
+## Automatic startup
+
+The checkbox starts detection immediately and registers this copy of the app to run quietly at Windows sign-in for your account. Choose a permanent folder before enabling it. When idle, the companion checks the foreground window every two seconds for the supported game image. When the game closes, it waits for the next session. Game detection works independently of the launcher's filename, window title and install path.
+
+With auto-start enabled, closing the panel keeps the companion in the notification area. Double-click its icon or open the EXE again for the controls. Right-click the icon and choose **Exit for this session** to stop it until the next sign-in. To uninstall or move the app, open the panel, uncheck auto-start, close it and remove or move its folder. Enable the setting again after moving. In manual mode, closing the panel exits the app.
 
 ## Heading
 

@@ -1,6 +1,7 @@
 #include "../src/position.hpp"
 #include "../src/hotkey.hpp"
 #include "../src/reading.hpp"
+#include "../src/startup.hpp"
 #include <cmath>
 #include <cstdio>
 #include <cwchar>
@@ -9,6 +10,25 @@
 // In image mode, only the test process maps the supplied cache file. The
 // title never runs. Seed its otherwise empty player slot with a local fixture.
 int wmain(int argc,wchar_t** argv) {
+    if(argc==2 && !wcscmp(argv[1],L"--startup")) {
+        std::wstring scratch=L"Software\\CTAC-Startup-Test-"+std::to_wstring(GetCurrentProcessId());
+        HKEY account=nullptr;
+        DWORD disposition=0;
+        if(RegCreateKeyExW(HKEY_CURRENT_USER,scratch.c_str(),0,nullptr,0,KEY_ALL_ACCESS,nullptr,&account,&disposition)!=ERROR_SUCCESS) return 20;
+        if(disposition!=REG_CREATED_NEW_KEY) {RegCloseKey(account);return 21;}
+        const std::wstring app=L"C:\\XYZ test folder\\Coordinates.exe";
+        wchar_t stored[261]{};
+        DWORD bytes=sizeof(stored);
+        bool ok=!xyz::startup::registered(app,account) && xyz::startup::configure(app,true,account)==ERROR_SUCCESS &&
+            xyz::startup::registered(app,account) &&
+            RegGetValueW(account,xyz::startup::key,xyz::startup::name,RRF_RT_REG_SZ,nullptr,stored,&bytes)==ERROR_SUCCESS &&
+            stored==L"\""+app+L"\" --watch" && xyz::startup::configure(app,false,account)==ERROR_SUCCESS &&
+            !xyz::startup::registered(app,account);
+        RegCloseKey(account);
+        if(RegDeleteTreeW(HKEY_CURRENT_USER,scratch.c_str())!=ERROR_SUCCESS || !ok) return 22;
+        puts("Opt-in sign-in registration, quoted paths and removal passed in a disposable test key.");
+        return 0;
+    }
     if(argc==2 && !wcscmp(argv[1],L"--hotkeys")) {
         struct Case { const wchar_t* name; UINT expected; };
         const Case cases[]={{L"Period",VK_OEM_PERIOD},{L".",VK_OEM_PERIOD},{L"f10",VK_F10},
@@ -29,11 +49,14 @@ int wmain(int argc,wchar_t** argv) {
         puts("");
         return status==xyz::Status::Ready?0:1;
     }
+    if(xyz::hasSupportedImage(GetCurrentProcessId())) return 15;
     auto module=LoadLibraryExW(argv[2],nullptr,DONT_RESOLVE_DLL_REFERENCES);
     if(!module) return 3;
     reader.attach(GetCurrentProcessId());
     auto status=reader.sample(p);
-    if(wcscmp(argv[1],L"--unsupported")==0) return status==xyz::Status::Unsupported?0:4;
+    bool detected=xyz::hasSupportedImage(GetCurrentProcessId());
+    if(wcscmp(argv[1],L"--unsupported")==0) return !detected && status==xyz::Status::Unsupported?0:4;
+    if(!detected) return 16;
     if(wcscmp(argv[1],L"--image") || status!=xyz::Status::NoPlayer) return 5;
     alignas(16) BYTE ped[0xa0]{};
     float identity=1.f,translation[]{0.5f,-1.25f,3.75f};

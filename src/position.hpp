@@ -26,4 +26,5 @@ private:
     Status state=Status::Waiting;
 };
 const wchar_t* description(Status status);
+bool hasSupportedImage(DWORD pid);
 }
