@@ -12,6 +12,7 @@
 
 namespace {
 enum { WindowList=101,Refresh,Copy,Show,CopyH,ShowH,AutoStart,OpenPanel,ExitSession };
+constexpr wchar_t appName[]=L"Florinida Coords";
 constexpr UINT trayMessage=WM_APP+3;
 constexpr wchar_t windowClass[]=L"ClaudeTheftAutoCoordinates.Main";
 bool watching=false,trayPresent=false;
@@ -111,7 +112,7 @@ void render() {
         POINT at{px(12),px(12)};
         ClientToScreen(foreground,&at);
         if(!hudVisible || at.x!=hudOrigin.x || at.y!=hudOrigin.y) {
-            SetWindowPos(hud,HWND_TOPMOST,at.x,at.y,px(570),px(38),SWP_NOACTIVATE|SWP_SHOWWINDOW);
+            SetWindowPos(hud,HWND_TOPMOST,at.x,at.y,px(570),px(58),SWP_NOACTIVATE|SWP_SHOWWINDOW);
             hudOrigin=at;
         }
         if(changed || !hudVisible) InvalidateRect(hud,nullptr,FALSE);
@@ -152,7 +153,12 @@ LRESULT CALLBACK drawHud(HWND w,UINT msg,WPARAM a,LPARAM b) {
     PAINTSTRUCT ps;HDC dc=BeginPaint(w,&ps);RECT rect;GetClientRect(w,&rect);
     FillRect(dc,&rect,static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
     SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(238,247,243));
-    auto old=SelectObject(dc,numberFont);rect.left+=px(10);
+    auto old=SelectObject(dc,font);
+    rect.left+=px(10);
+    RECT title=rect; title.top+=px(3); title.bottom=px(25);
+    DrawTextW(dc,appName,-1,&title,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
+    rect.top=title.bottom;
+    SelectObject(dc,numberFont);
     DrawTextW(dc,display.c_str(),-1,&rect,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
     SelectObject(dc,old);EndPaint(w,&ps);return 0;
 }
@@ -163,7 +169,7 @@ void tray(bool add) {
     icon.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;
     icon.hIcon=LoadIconW(nullptr,IDI_APPLICATION);
     icon.uCallbackMessage=trayMessage;
-    wcscpy_s(icon.szTip,xyz::startup::name);
+    wcscpy_s(icon.szTip,appName);
     trayPresent=Shell_NotifyIconW(add?NIM_ADD:NIM_DELETE,&icon)!=FALSE && add;
 }
 void openPanel() {
@@ -213,7 +219,7 @@ LRESULT CALLBACK mainProc(HWND w,UINT msg,WPARAM a,LPARAM b) {
             if(b==WM_LBUTTONDBLCLK) openPanel();
             if(b==WM_RBUTTONUP) {
                 HMENU popup=CreatePopupMenu();
-                AppendMenuW(popup,MF_STRING,OpenPanel,L"Open coordinates");
+                AppendMenuW(popup,MF_STRING,OpenPanel,L"Open Florinida Coords");
                 AppendMenuW(popup,MF_STRING,ExitSession,L"Exit for this session");
                 POINT at{};GetCursorPos(&at);SetForegroundWindow(w);
                 TrackPopupMenu(popup,TPM_RIGHTBUTTON,at.x,at.y,0,w,nullptr);
@@ -292,7 +298,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR args,int show) {
     if(!RegisterClassW(&cls)) return 1;
     DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
     RECT r{0,0,px(580),px(215)};AdjustWindowRect(&r,style,FALSE);
-    mainWindow=CreateWindowW(windowClass,L"Claude Theft Auto Coordinates",style,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
+    mainWindow=CreateWindowW(windowClass,appName,style,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
     hud=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TRANSPARENT|WS_EX_LAYERED,L"TKFR.XYZ.HUD",L"",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,nullptr);
     if(!mainWindow || !hud) return 1;
     SetLayeredWindowAttributes(hud,0,226,LWA_ALPHA);

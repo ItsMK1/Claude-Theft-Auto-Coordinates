@@ -1,8 +1,8 @@
 #include <winver.h>
 
 1 VERSIONINFO
- FILEVERSION 1,2,0,0
- PRODUCTVERSION 1,2,0,0
+ FILEVERSION 2,0,0,0
+ PRODUCTVERSION 2,0,0,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
 BEGIN
@@ -10,11 +10,11 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "FileDescription", "Claude Theft Auto Coordinates"
-            VALUE "FileVersion", "1.2.0"
-            VALUE "OriginalFilename", "Claude Theft Auto Coordinates.exe"
-            VALUE "ProductName", "Claude Theft Auto Coordinates"
-            VALUE "ProductVersion", "1.2.0"
+            VALUE "FileDescription", "Florinida Coords"
+            VALUE "FileVersion", "2.0.0"
+            VALUE "OriginalFilename", "Florinida Coords.exe"
+            VALUE "ProductName", "Florinida Coords"
+            VALUE "ProductVersion", "2.0.0"
         END
     END
     BLOCK "VarFileInfo"
