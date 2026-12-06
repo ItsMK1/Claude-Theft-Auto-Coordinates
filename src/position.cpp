@@ -25,6 +25,34 @@ template<class T> T unpack(const BYTE* bytes) {
 }
 bool inside(DWORD rva,DWORD bytes,DWORD size) {return rva && rva<=size && bytes<=size-rva;}
 enum class Match { Other, Title, Supported };
+// GET_ENTITY_HEADING on Scarlett 1.0.2.1 resolves a seated ped's reference
+// transform before reading its basis. XYZ always comes from the ped itself.
+bool headingBasis(HANDLE process,uintptr_t image,const BYTE* entity,float& rightY,float& forwardY) {
+    if(entity[0x30]!=3) return true;
+    const auto id=unpack<uint32_t>(entity+0x9c);
+    if((id&0x3e0000)!=0x60000) return true;
+    uint32_t stride{};
+    uintptr_t indices{},pools{};
+    if(!read(process,image+0xabbeecc,stride) || !read(process,image+0xabbeed8,indices) || !indices) return false;
+    const uint32_t index=(id&0x1ffff)*stride+0x47;
+    uint16_t slot{};
+    if(!read(process,indices+sizeof(slot)*uintptr_t(index),slot)) return false;
+    if(slot==0xffff) return true;
+    struct Pool { uintptr_t base,stride; } pool{};
+    if(!read(process,image+0xabbeee8,pools) || !pools || !read(process,pools+0x470,pool) || !pool.base) return false;
+    const uintptr_t component=pool.base+slot*pool.stride;
+    BYTE flags{};
+    if(!read(process,component+0x10,flags)) return false;
+    if(!(flags&0x20)) return true;
+    uintptr_t seated{};
+    if(!read(process,component+0x898,seated)) return false;
+    if(!seated) return true;
+    float rows[5]{};
+    if(!read(process,seated+0x44,rows)) return false;
+    rightY=rows[0];
+    forwardY=rows[4];
+    return true;
+}
 Match identify(HANDLE process,uintptr_t base,DWORD size) {
     IMAGE_DOS_HEADER dos{};
     if(!read(process,base,dos) || dos.e_magic!=IMAGE_DOS_SIGNATURE || dos.e_lfanew<=0 ||
@@ -86,17 +114,25 @@ Status Reader::sample(Position& out) {
     }
     uintptr_t ped=0,after=0;
     if(!read(process,image+pedSlot,ped)) {image=0;return state=Status::Waiting;}
-    std::array<BYTE,64> matrix{};
-    if(!ped || ped>UINTPTR_MAX-0x80 || !read(process,ped+0x40,matrix) ||
-       !read(process,image+pedSlot,after) || after!=ped) return state=Status::NoPlayer;
+    std::array<BYTE,0xa0> entity{};
+    if(!ped || ped>UINTPTR_MAX-entity.size() || !read(process,ped,entity)) return state=Status::NoPlayer;
+    const BYTE* matrix=entity.data()+0x40;
     for(int row=0;row<3;++row) {
         float norm=0;
         for(int i=0;i<3;++i) {float v=unpack<float>(&matrix[row*16+i*4]); norm+=v*v;}
         if(!(norm>0.90f && norm<1.11f)) return state=Status::NoPlayer;
     }
     Position p{unpack<float>(&matrix[48])+32.f*unpack<int16_t>(&matrix[60]),
-               unpack<float>(&matrix[52])+32.f*unpack<int16_t>(&matrix[62]),unpack<float>(&matrix[56])};
+               unpack<float>(&matrix[52])+32.f*unpack<int16_t>(&matrix[62]),unpack<float>(&matrix[56]),{}};
     if(!std::isfinite(p.x)||!std::isfinite(p.y)||!std::isfinite(p.z)) return state=Status::NoPlayer;
+    float rightY=unpack<float>(matrix+4),forwardY=unpack<float>(matrix+20);
+    if(headingBasis(process,image,entity.data(),rightY,forwardY) && std::isfinite(rightY) && std::isfinite(forwardY)) {
+        constexpr float turn=6.283185307179586f;
+        float angle=std::atan2(rightY,forwardY);
+        if(angle<0) angle+=turn;
+        p.heading=angle;
+    }
+    if(!read(process,image+pedSlot,after) || after!=ped) return state=Status::NoPlayer;
     out=p;
     return state=Status::Ready;
 }

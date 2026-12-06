@@ -1,9 +1,10 @@
 #pragma once
 #include <windows.h>
 #include <cstdint>
+#include <optional>
 
 namespace xyz {
-struct Position { float x,y,z; };
+struct Position { float x,y,z; std::optional<float> heading; };
 enum class Status { Waiting, Ready, NoPlayer, Unsupported, AccessDenied, Exited };
 
 // A read-only attachment to one game process. Discovery uses the loaded

@@ -1,15 +1,23 @@
 # TKFR XYZ
 
-A portable Windows x64 companion for reading your player's world coordinates in GTA VI story mode. Use the in-game overlay when scouting locations, or copy a position as three comma-separated numbers. TKFR XYZ works independently of the TKFR police mod.
+A portable Windows x64 companion for reading player coordinates and heading in GTA VI story mode. Show them over the game or copy them for a callout, vehicle pad or teleport destination. TKFR XYZ works independently of the TKFR police mod.
 
 ## Quick start
 
 1. Download **TKFR-XYZ.zip** from [GitHub Releases](https://github.com/ItsMK1/TKFR-XYZ/releases/latest) and extract all three files into a folder of your choice.
 2. Launch the game normally and run **TKFR-XYZ.exe**. The companion selects the game automatically when exactly one window title starts with **Americas**. For a different title or multiple sessions, click **Refresh** and select the game window.
-3. Enter free roam. Press **period (.)** while the game has focus to hide or show XYZ. You can minimize the companion. For the overlay, use windowed or borderless mode.
-4. Click **Copy XYZ** in the companion to copy a fresh reading. The overlay rounds to two decimals and the clipboard keeps three.
+3. Enter free roam. Choose **Show XYZ** or **Show XYZH**. Press **period (.)** while the game has focus to hide or restore the selected overlay. You can minimize the companion. For the overlay, use windowed or borderless mode.
+4. Click **Copy XYZ** for three comma-separated coordinates, or **Copy XYZH** to append heading. Either button takes a fresh reading regardless of the display mode. Clipboard coordinates have three decimal places and heading has six. If only the heading is unavailable, you can still copy XYZ.
 
 Close the companion to stop it. Delete its folder to uninstall. It reads the running process and keeps coordinates in memory. Your launcher, saves, caches and bindings stay in your game folder.
+
+## Heading in v1.1
+
+**H is the entity heading in radians**, in the units used by Scarlett 1.0.2.1's `GET_ENTITY_HEADING`. North is 0, west is π/2 (1.570796), south is π (3.141593), and east is 3π/2 (4.712389). Turning the camera alone leaves H unchanged. The reader follows the game's seated transform when present.
+
+On this build, the native calculates `atan2f(right.y, forward.y)` and adds a full turn to a negative result. TKFR XYZ uses the same two components, including on slopes. The HUD labels H in radians. The clipboard contains numbers only.
+
+Game discovery and sampling now run on a worker thread. While a player is available, the companion requests updates about every 33 ms. It repaints changed values and repositions the overlay when the game window moves.
 
 ## Change the shortcut
 
@@ -26,7 +34,7 @@ ToggleHUD=F10
 | `F1` through `F24` | Function key |
 | `A` through `Z` | Letter key |
 | `0xBE` or `190` | Windows virtual-key code, shown here for period |
-| `Off` or `0` | Control the overlay with the companion's checkbox |
+| `Off` or `0` | Control the overlay with the companion's Show options |
 
 An unrecognized setting falls back to period.
 
@@ -36,7 +44,7 @@ The verified title layout is **Scarlett 1.0.2.1**. The reader identifies the loa
 
 | Setup | Verification |
 | --- | --- |
-| LARP v1.1.8 · Series X | The companion displayed live player XYZ in a running session. |
+| LARP v1.1.8 · Series X | Verified switching between XYZ and XYZH in a running session. |
 | Darner 1 | Its cached title image passed the coordinate test with a known position. Live play remains untested. |
 | Best 1 (VIctory-NVIDIA) | Its cached title image passed the same test under a different filename. Live play remains untested. |
 | Series S | Live play remains untested. |
@@ -53,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 The script compiles the companion, checks hotkey parsing and creates **out/TKFR-XYZ.zip**. The player ZIP contains only **TKFR-XYZ.exe**, **XYZ.ini** and this **README.md**.
 
-Application and position-reader code live in **src/**. The optional image test in **tests/** accepts a local copy of a supported cached title DLL. It checks loading, signed world coordinates and invalid or missing player data using a test position in its own process.
+Application and position-reader code live in **src/**. The optional image test in **tests/** uses a test player in its own process to check signed world coordinates, four cardinal headings, a tilted pose, seated heading, clipboard formatting and missing player data.
 
 ```powershell
 .\out\build\check.exe --image 'C:\path\to\your\title-image.dll'
