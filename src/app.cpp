@@ -205,7 +205,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) {
     if(!RegisterClassW(&cls)) return 1;
     DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
     RECT r{0,0,px(580),px(180)};AdjustWindowRect(&r,style,FALSE);
-    mainWindow=CreateWindowW(L"TKFR.XYZ.Main",L"TKFR XYZ",style,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
+    mainWindow=CreateWindowW(L"TKFR.XYZ.Main",L"Claude Theft Auto Coordinates",style,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
     hud=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TRANSPARENT|WS_EX_LAYERED,L"TKFR.XYZ.HUD",L"",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,nullptr);
     if(!mainWindow || !hud) return 1;
     SetLayeredWindowAttributes(hud,0,226,LWA_ALPHA);
